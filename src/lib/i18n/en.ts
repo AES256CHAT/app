@@ -4,7 +4,7 @@ export const en: Record<keyof typeof de, string> = {
 	appName: 'AES256CHAT',
 	onbTitle: 'Welcome',
 	onbIntro:
-		'End-to-end encrypted messenger without a server. Messages travel as encrypted envelopes straight from device to device – via Telegram, QR code or clipboard.',
+		'Encryption app without a server. Messages and files are encrypted on your device and passed on as envelopes – via Telegram, QR code or clipboard.',
 	onbName: 'Your display name',
 	onbNameHint: 'Only your contacts see it. No account, no phone number, no e-mail.',
 	onbPass: 'Master passphrase',

@@ -2,7 +2,7 @@
 
 # 🛡️ AES256CHAT v2
 
-**Serverless, end-to-end encrypted messenger. No account, no server, no data anywhere but on your device.**
+**Serverless encryption app for messages and files. No account, no server, no data anywhere but on your device.**
 
 Messages are encrypted envelopes that travel over *any* channel — Telegram, WhatsApp, e-mail,
 QR code, clipboard — or straight from device to device over a direct link. The app never
@@ -81,7 +81,7 @@ inbox, live link), `src/lib/transport` (share, clipboard, WebRTC), `src/routes` 
   envelope waits wherever you sent it (e.g. in Telegram) until they paste it.
 - The transport channel (Telegram, e-mail, …) still sees **who sends what to whom and when** —
   it just cannot read it. Metadata protection is not a goal of this design.
-- A compromised device (malware, someone reading over your shoulder) defeats every messenger.
+- A compromised device (malware, someone reading over your shoulder) defeats every encryption tool.
 - Direct links without STUN only work on the same network. With STUN, the STUN server
   learns your public IP — nothing else.
 

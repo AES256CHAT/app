@@ -3,7 +3,7 @@ export const de = {
 	// onboarding
 	onbTitle: 'Willkommen',
 	onbIntro:
-		'Ende-zu-Ende verschlüsselter Messenger ohne Server. Nachrichten gehen als verschlüsselte Umschläge direkt von Gerät zu Gerät – über Telegram, QR-Code oder Zwischenablage.',
+		'Verschlüsselungs-App ohne Server. Nachrichten und Dateien werden auf deinem Gerät verschlüsselt und als Umschlag weitergegeben – über Telegram, QR-Code oder Zwischenablage.',
 	onbName: 'Dein Anzeigename',
 	onbNameHint: 'Nur deine Kontakte sehen ihn. Kein Konto, keine Nummer, keine E-Mail.',
 	onbPass: 'Master-Passwort',

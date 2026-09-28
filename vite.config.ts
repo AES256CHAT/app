@@ -16,7 +16,7 @@ export default defineConfig({
 				id: '/',
 				name: 'AES256CHAT',
 				short_name: 'AES256CHAT',
-				description: 'Serverless end-to-end encrypted messenger. Envelopes travel over any channel.',
+				description: 'Serverless encryption app for messages and files. Envelopes travel over any channel.',
 				lang: 'de',
 				start_url: '/',
 				scope: '/',

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Legacy passphrase mode: byte-compatible with AES256CHAT v1 and the Astoris vault.
-	// Kept as a tool for people who have not upgraded yet; the messenger itself never uses it.
+	// Kept as a tool for people who have not upgraded yet; the main protocol never uses it.
 	import { onMount } from 'svelte';
 	import { t } from '$lib/i18n/index.svelte';
 	import {

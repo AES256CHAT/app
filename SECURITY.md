@@ -130,7 +130,7 @@ thumbnail; the app is excluded from cloud backup and device transfer.
 `🛡️QR-ENC:` / `🔐QR:` / `🔒ENC:` / `🔐FILE:` (PBKDF2 + AES-256-GCM with a shared passphrase)
 is kept byte-compatible for interoperability with v1 and with the Astoris vault. It has **no
 forward secrecy** and its security is exactly the strength of the shared passphrase. It is a
-tool in the settings, not part of the messenger protocol.
+tool in the settings, not part of the main protocol.
 
 ## Dependencies
 

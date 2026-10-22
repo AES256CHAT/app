@@ -48,7 +48,7 @@ signs it with the distribution key:
 Download the artifact `AES256CHAT-apk` from the run and verify before distributing:
 
 ```bash
-gh run download <run-id> --repo AES256CHAT/app-v2 -n AES256CHAT-apk
+gh run download <run-id> --repo AES256CHAT/app -n AES256CHAT-apk
 java -jar $ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar verify --print-certs AES256CHAT.apk
 ```
 

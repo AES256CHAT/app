@@ -11,7 +11,9 @@ export default defineConfig({
 			registerType: 'autoUpdate',
 			injectRegister: null,
 			strategies: 'generateSW',
-			kit: { adapterFallback: 'index.html' },
+			// spa: true is what puts the adapter fallback into the precache manifest. Without it the
+			// navigation route points at a URL that is not precached and offline start fails.
+			kit: { adapterFallback: 'index.html', spa: true },
 			manifest: {
 				id: '/',
 				name: 'AES256CHAT',

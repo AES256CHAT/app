@@ -133,6 +133,22 @@ export function answerOfferHash(answer: Uint8Array): Uint8Array {
 	return answer.slice(ANSWER_HASH_OFFSET, ANSWER_HASH_OFFSET + 32);
 }
 
+/**
+ * Who is answering? For a confirmation prompt before anything is stored. The signature is
+ * checked, so name and keys are what the answering side signed; whether the answer belongs to
+ * one of our offers is only established by finalizeOffer().
+ */
+export function peekAnswer(answer: Uint8Array): Contact {
+	if (answer.length < ANSWER_MIN_LEN) throw new HandshakeError('answer too short');
+	if (answer[0] !== VERSION) throw new HandshakeError('unsupported answer version');
+	const bundle = decodeBundle(answer.slice(1, 1 + BUNDLE_LEN));
+	const { value: nameBytes, next } = readLp(answer, ANSWER_HASH_OFFSET + 32);
+	const sig = answer.slice(next);
+	if (sig.length !== SIG_LEN) throw new HandshakeError('malformed answer');
+	if (!verify(bundle.ed, concat(TAG_ANSWER, answer.slice(0, next)), sig)) throw new HandshakeError('bad answer signature');
+	return { id: contactId(bundle), name: utf8.decode(nameBytes), bundle };
+}
+
 export function acceptOffer(
 	me: Identity,
 	myName: string,

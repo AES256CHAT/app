@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AuthError } from './aead';
 import { utf8 } from './bytes';
-import { HandshakeError, acceptOffer, createOffer, finalizeOffer, peekOffer } from './handshake';
+import { HandshakeError, acceptOffer, createOffer, finalizeOffer, peekAnswer, peekOffer } from './handshake';
 import { generateIdentity } from './identity';
 import {
 	MAX_SKIP,
@@ -39,6 +39,23 @@ describe('handshake', () => {
 		expect(accepted.contact.bundle.ed).toEqual(alice.ed.pub);
 		expect(finalized.contact.bundle.ed).toEqual(bob.ed.pub);
 		expect(peekOffer(createOffer(alice, 'Alice').offer).id).toBe(accepted.contact.id);
+	});
+
+	it('peekAnswer shows who is answering before anything is finalised, and rejects tampering', async () => {
+		const { bob, accepted, finalized } = await pair();
+		const seen = peekAnswer(accepted.answer);
+		expect(seen.name).toBe('Bob');
+		expect(seen.id).toBe(finalized.contact.id);
+		expect(seen.bundle.ed).toEqual(bob.ed.pub);
+
+		// A changed name (or any other signed byte) breaks the signature.
+		const forged = accepted.answer.slice();
+		forged[forged.length - 64 - 1] ^= 1;
+		expect(() => peekAnswer(forged)).toThrow(HandshakeError);
+		expect(() => peekAnswer(accepted.answer.slice(0, 40))).toThrow(HandshakeError);
+		const wrongVersion = accepted.answer.slice();
+		wrongVersion[0] = 9;
+		expect(() => peekAnswer(wrongVersion)).toThrow(HandshakeError);
 	});
 
 	it('refuses expired offers', async () => {

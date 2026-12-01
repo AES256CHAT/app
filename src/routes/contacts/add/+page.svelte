@@ -10,7 +10,7 @@
 	import QrShow from '$lib/components/QrShow.svelte';
 	import { b64uDecode } from '$lib/crypto/bytes';
 	import type { EnvelopeKind } from '$lib/crypto/envelope';
-	import { HandshakeError, peekOffer, type Contact } from '$lib/crypto/handshake';
+	import { HandshakeError, peekAnswer, peekOffer, type Contact } from '$lib/crypto/handshake';
 	import { bundleOf, contactId } from '$lib/crypto/identity';
 	import { t } from '$lib/i18n/index.svelte';
 	import { SessionExistsError, contacts, type ContactRecord, type OfferRecord } from '$lib/store/contacts.svelte';
@@ -25,6 +25,7 @@
 		| { s: 'a-scan' }
 		| { s: 'b-scan' }
 		| { s: 'confirm'; contact: Contact; offer: Uint8Array }
+		| { s: 'confirm-answer'; contact: Contact; answer: Uint8Array }
 		| { s: 'replace'; name: string; retry: () => Promise<void> }
 		| { s: 'b-show'; answer: Uint8Array; contact: ContactRecord }
 		| { s: 'done'; contact: ContactRecord; side: 'a' | 'b' };
@@ -40,9 +41,11 @@
 	onMount(async () => {
 		me = await loadMe();
 		if (me) offer = await contacts.currentOffer(me);
-		// A handshake envelope imported elsewhere (inbox sheet) lands here.
+		// A handshake envelope imported elsewhere (inbox sheet, share target of another app) lands
+		// here. It did not come through this screen's own scan step, so nothing is stored before
+		// the user has seen who it is from.
 		const h = inbox.takeHandoff();
-		if (h) onEnvelope(h.kind, h.payload);
+		if (h) onEnvelope(h.kind, h.payload, true);
 	});
 
 	async function newCode() {
@@ -50,7 +53,7 @@
 		offer = await contacts.newOffer(me);
 	}
 
-	function onEnvelope(kind: EnvelopeKind, payload: Uint8Array) {
+	function onEnvelope(kind: EnvelopeKind, payload: Uint8Array, external = false) {
 		error = null;
 		if (!me) return;
 		try {
@@ -59,7 +62,8 @@
 				if (c.id === contactId(bundleOf(me.identity))) return (error = t('addSelf'));
 				step = { s: 'confirm', contact: c, offer: payload };
 			} else if (kind === 'answer') {
-				void finalize(payload);
+				if (external) step = { s: 'confirm-answer', contact: peekAnswer(payload), answer: payload };
+				else void finalize(payload);
 			}
 		} catch (e) {
 			error = e instanceof HandshakeError ? (/expired/.test(e.message) ? t('addErrExpired') : t('addErrGeneric')) : (e as Error).message;
@@ -116,6 +120,7 @@
 				return 1;
 			case 'a-scan':
 			case 'b-show':
+			case 'confirm-answer':
 				return 2;
 			case 'done':
 				return 3;
@@ -214,6 +219,18 @@
 			<div class="flex justify-center gap-3">
 				<button class="btn-secondary" onclick={() => (step = { s: 'both' })}>{t('cancel')}</button>
 				<button class="btn-primary" onclick={() => confirmAdd()} disabled={busy}>{t('addConfirmYes')}</button>
+			</div>
+		</section>
+	{:else if step.s === 'confirm-answer'}
+		<section class="bg-surface border-border flex flex-col gap-4 rounded-2xl border p-5 text-center" data-testid="confirm-answer">
+			<h2 class="text-lg font-semibold">{t('addConfirmTitle')}</h2>
+			<p>{t('addConfirmAnswerBody', { name: step.contact.name })}</p>
+			<code class="text-muted font-mono text-sm">{step.contact.id.match(/.{4}/g)?.join('-')}</code>
+			<div class="flex justify-center gap-3">
+				<button class="btn-secondary" onclick={() => (step = { s: 'both' })}>{t('cancel')}</button>
+				<button class="btn-primary" onclick={() => step.s === 'confirm-answer' && finalize(step.answer)} disabled={busy} data-testid="confirm-answer-yes">
+					{t('addConfirmYes')}
+				</button>
 			</div>
 		</section>
 	{:else if step.s === 'replace'}

@@ -90,6 +90,7 @@ export const de = {
 	addNewCode: 'Neuen Code erzeugen',
 	addConfirmTitle: 'Kontakt hinzufügen?',
 	addConfirmBody: '{name} möchte mit dir verschlüsselt chatten.',
+	addConfirmAnswerBody: '{name} hat auf deinen Kontakt-Code geantwortet und möchte mit dir verschlüsselt chatten.',
 	addConfirmYes: 'Hinzufügen',
 	addAnswerTitle: 'Fast fertig',
 	addAnswerHint: 'Lass {name} jetzt diesen Antwort-Code scannen. Erst dann ist die Verbindung auf beiden Seiten da.',

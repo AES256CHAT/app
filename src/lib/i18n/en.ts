@@ -88,6 +88,7 @@ export const en: Record<keyof typeof de, string> = {
 	addNewCode: 'Generate new code',
 	addConfirmTitle: 'Add contact?',
 	addConfirmBody: '{name} wants to chat with you encrypted.',
+	addConfirmAnswerBody: '{name} answered your contact code and wants to chat with you encrypted.',
 	addConfirmYes: 'Add',
 	addAnswerTitle: 'Almost done',
 	addAnswerHint: 'Now let {name} scan this reply code. Only then is the connection complete on both sides.',

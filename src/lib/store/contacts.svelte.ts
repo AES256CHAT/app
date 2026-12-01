@@ -14,6 +14,7 @@ import {
 } from '$lib/crypto/handshake';
 import { type PublicBundle } from '$lib/crypto/identity';
 import { deserializeState, serializeState, type RatchetState, type RatchetStateJson } from '$lib/crypto/ratchet';
+import { sanitizeChannel, type Channel } from '$lib/transport/channels';
 import { KeyedMutex } from '$lib/util/mutex';
 import type { Me } from '$lib/vault/me';
 import { vault } from '$lib/vault/vault.svelte';
@@ -37,6 +38,8 @@ export interface ContactRecord {
 	traffic: number;
 	/** restored from a backup: the ratchet state may be behind the peer → re-pair before sending */
 	stale?: boolean;
+	/** which messenger carries this contact's envelopes (and optionally their handle there) */
+	channel?: Channel;
 	session: RatchetStateJson;
 }
 
@@ -116,6 +119,7 @@ class ContactsState {
 				lastActivity: now,
 				traffic: 0,
 				stale: false,
+				...(existing?.channel ? { channel: existing.channel } : {}),
 				session: serializeState(session)
 			};
 			await vault.put(T_CONTACTS, rec.id, rec);
@@ -124,11 +128,13 @@ class ContactsState {
 		});
 	}
 
-	async update(id: string, patch: Partial<Pick<ContactRecord, 'name' | 'verified'>>): Promise<void> {
+	/** `channel: undefined` (key present) removes the channel. */
+	async update(id: string, patch: Partial<Pick<ContactRecord, 'name' | 'verified' | 'channel'>>): Promise<void> {
 		await this.locks.run(id, async () => {
 			const rec = await vault.get<ContactRecord>(T_CONTACTS, id);
 			if (!rec) throw new Error('unknown contact');
 			const next = { ...rec, ...patch };
+			if (next.channel === undefined) delete next.channel;
 			await vault.put(T_CONTACTS, id, next);
 			this.items = this.items.map((c) => (c.id === id ? next : c));
 		});
@@ -151,7 +157,12 @@ class ContactsState {
 
 	/** Restored sessions are marked stale: never send on a possibly rolled-back ratchet. */
 	async importAll(records: ContactRecord[]): Promise<void> {
-		for (const r of records) await vault.put(T_CONTACTS, r.id, { ...r, stale: true });
+		for (const r of records) {
+			// The channel is not trusted as it comes: unknown app or odd handle → dropped.
+			const { channel: _, ...rest } = r;
+			const channel = sanitizeChannel(r.channel);
+			await vault.put(T_CONTACTS, r.id, { ...rest, ...(channel ? { channel } : {}), stale: true });
+		}
 		await this.refresh();
 	}
 

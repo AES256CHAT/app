@@ -6,6 +6,9 @@
 	import { t } from '$lib/i18n/index.svelte';
 	import { bundleOfRecord, contacts } from '$lib/store/contacts.svelte';
 	import { messages } from '$lib/store/messages.svelte';
+	import { toast } from '$lib/store/toast.svelte';
+	import { isNative } from '$lib/native/platform';
+	import { CHANNELS, CHANNEL_APPS, normalizeHandle, sanitizeChannel, type ChannelApp } from '$lib/transport/channels';
 	import { loadMe } from '$lib/vault/me';
 
 	const id = $derived(page.params.id ?? '');
@@ -14,13 +17,41 @@
 	let renaming = $state(false);
 	let newName = $state('');
 	let confirmDelete = $state(false);
+	let chApp = $state<ChannelApp | ''>('');
+	let chHandle = $state('');
+	let chError = $state<string | null>(null);
+	const handleLabel = $derived(
+		chApp === 'telegram' ? t('channelHandleTelegram') : chApp === 'whatsapp' ? t('channelHandleWhatsapp') : chApp === 'threema' ? t('channelHandleThreema') : ''
+	);
 
 	onMount(async () => {
 		if (!contacts.loaded) await contacts.refresh();
 		const me = await loadMe();
 		const c = contacts.get(id);
 		if (me && c) sn = safetyNumber(bundleOf(me.identity), bundleOfRecord(c));
+		const ch = sanitizeChannel(c?.channel);
+		chApp = ch?.app ?? '';
+		chHandle = ch?.handle ?? '';
 	});
+
+	async function saveChannel() {
+		chError = null;
+		if (!contact) return;
+		if (!chApp) {
+			chHandle = '';
+			await contacts.update(contact.id, { channel: undefined });
+		} else {
+			const def = CHANNELS[chApp];
+			const handle = def.handle ? normalizeHandle(chApp, chHandle) : '';
+			if (handle === null) {
+				chError = t('channelHandleInvalid', { app: def.label });
+				return;
+			}
+			chHandle = handle;
+			await contacts.update(contact.id, { channel: handle ? { app: chApp, handle } : { app: chApp } });
+		}
+		toast.show(t('channelSaved'));
+	}
 
 	async function toggleVerified() {
 		if (contact) await contacts.update(contact.id, { verified: !contact.verified });
@@ -66,6 +97,34 @@
 				<input type="checkbox" checked={contact.verified} onchange={toggleVerified} />
 				{t('contactVerified')}
 			</label>
+		</section>
+
+		<section class="bg-surface border-border rounded-2xl border p-4" id="channel">
+			<h2 class="font-medium">{t('channelTitle')}</h2>
+			<p class="text-muted mt-1 text-xs">{isNative() ? t('channelIntro') : t('channelIntroWeb')}</p>
+			<select class="field mt-3 w-full" bind:value={chApp} onchange={() => (chError = null)} aria-label={t('channelTitle')} data-testid="channel-app">
+				<option value="">{t('channelNone')}</option>
+				{#each CHANNEL_APPS as a (a)}<option value={a}>{CHANNELS[a].label}</option>{/each}
+			</select>
+			{#if chApp && CHANNELS[chApp].handle}
+				<label class="mt-3 block">
+					<span class="text-muted text-xs">{handleLabel}</span>
+					<input
+						class="field mt-1 w-full"
+						bind:value={chHandle}
+						maxlength="64"
+						autocomplete="off"
+						autocapitalize="off"
+						spellcheck="false"
+						data-testid="channel-handle"
+					/>
+				</label>
+				<p class="text-muted mt-1 text-xs">{isNative() ? t('channelHandleHint') : t('channelHandleHintWeb')}</p>
+			{:else if chApp === 'signal'}
+				<p class="text-muted mt-2 text-xs">{t('channelSignalHint')}</p>
+			{/if}
+			{#if chError}<p class="text-danger mt-2 text-sm" role="alert">{chError}</p>{/if}
+			<button class="btn mt-3" onclick={saveChannel} data-testid="channel-save">{t('save')}</button>
 		</section>
 
 		<section class="flex flex-col gap-2">

@@ -6,6 +6,7 @@
 	import { MIN_PASSPHRASE_LEN } from '$lib/vault/vault';
 	import { estimate } from '$lib/vault/strength';
 	import { createBackup, inspectBackup, restoreBackup } from '$lib/vault/backup-service';
+	import { clipWatchEnabled, setClipWatch } from '$lib/transport/clipwatch';
 	import { shareOrDownload } from '$lib/transport/share';
 	import type { BackupPayload } from '$lib/vault/backup';
 	import { vault, vaultState } from '$lib/vault/vault.svelte';
@@ -96,6 +97,11 @@
 		destroy = v;
 		await vault.updateSettings({ destroyAfterFails: v });
 	}
+	let clipWatch = $state(clipWatchEnabled());
+	function saveClipWatch(v: boolean) {
+		clipWatch = v;
+		setClipWatch(v);
+	}
 
 	async function changePass(e: SubmitEvent) {
 		e.preventDefault();
@@ -157,6 +163,13 @@
 		<label class="option mt-3" class:selected={destroy}>
 			<input type="checkbox" checked={destroy} onchange={(e) => saveDestroy((e.currentTarget as HTMLInputElement).checked)} />
 			<span><b>{t('setDestroy')}</b><br /><span class="text-muted text-xs">{t('onbDestroyHint')}</span></span>
+		</label>
+	</section>
+
+	<section class="card">
+		<label class="option" class:selected={clipWatch}>
+			<input type="checkbox" checked={clipWatch} onchange={(e) => saveClipWatch((e.currentTarget as HTMLInputElement).checked)} data-testid="clipwatch-toggle" />
+			<span><b>{t('setClipWatch')}</b><br /><span class="text-muted text-xs">{t('setClipWatchHint')}</span></span>
 		</label>
 	</section>
 

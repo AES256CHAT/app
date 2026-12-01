@@ -24,6 +24,10 @@ talks to a server. Not ours, not anyone's.
 - **Chats.** Write a message → the app encrypts it → an envelope like `🛡️MSG:…` is copied or
   handed to the share sheet → you paste it into Telegram or wherever. The other side pastes
   it into AES256CHAT and reads it. Attachments travel as encrypted `.aes256` files.
+- **Fewer taps.** Give a contact a delivery channel (Telegram, WhatsApp, Signal, Threema)
+  and "Send" opens that messenger directly — with a username, number or ID even the right
+  chat, envelope already filled in. An envelope you copied in the messenger is picked up
+  automatically when you switch back.
 - **Direct link.** When both are online, the devices connect peer-to-peer (WebRTC data
   channel) and messages arrive instantly. Same LAN by default; an optional STUN toggle
   enables internet paths. The connection code is itself an encrypted envelope.

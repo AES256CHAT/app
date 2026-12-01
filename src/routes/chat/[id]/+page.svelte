@@ -15,7 +15,8 @@
 	import { live } from '$lib/store/live.svelte';
 	import { messages, type ChatMessage } from '$lib/store/messages.svelte';
 	import { toast } from '$lib/store/toast.svelte';
-	import { canShare, copyText, shareOrDownload, shareOrDownloadBlob, shareText } from '$lib/transport/share';
+	import { CHANNELS } from '$lib/transport/channels';
+	import { canShare, copyText, hasShortcut, sendVia, shareOrDownload, shareOrDownloadBlob, shareText } from '$lib/transport/share';
 	import { qrSheetPng } from '$lib/qr/sheet';
 	import { vault } from '$lib/vault/vault.svelte';
 
@@ -63,9 +64,22 @@
 		}
 	}
 
-	async function deliver(msg: ChatMessage, how: 'auto' | 'copy' | 'share') {
+	async function deliver(msg: ChatMessage, how: 'auto' | 'copy' | 'share' | 'channel') {
 		const text = msg.envelope?.join('\n') ?? '';
-		if (how === 'share' || (how === 'auto' && canShare())) {
+		// The contact's messenger first; if it is not installed or has no shortcut, carry on as before.
+		if ((how === 'auto' || how === 'channel') && contact?.channel && msg.envelope?.length) {
+			const r = await sendVia(contact.channel, msg.envelope, how === 'channel');
+			if (r === 'opened') {
+				await messages.setStatus(msg, 'shared');
+				return;
+			}
+			if (r === 'copied') {
+				await messages.setStatus(msg, 'copied');
+				toast.show(t('chatCopiedOpened', { app: CHANNELS[contact.channel.app]?.label ?? '' }), 5000);
+				return;
+			}
+		}
+		if (how === 'share' || ((how === 'auto' || how === 'channel') && canShare())) {
 			const shared = await shareText(text);
 			if (shared) {
 				await messages.setStatus(msg, 'shared');
@@ -173,6 +187,9 @@
 		{#if list.length === 0}
 			<p class="text-muted m-auto max-w-xs text-center text-sm">{t('chatEmpty')}</p>
 		{/if}
+		{#if contact && !contact.channel && !contact.stale && list.length <= 4}
+			<a href={`/contacts/${id}#channel`} class="text-muted self-center text-center text-xs underline" data-testid="channel-tip">{t('chatChannelTip')}</a>
+		{/if}
 		{#each list as m (m.id)}
 			<div class="flex flex-col {m.dir === 'out' ? 'items-end' : 'items-start'}">
 				<div class="bubble {m.dir === 'out' ? 'mine' : 'theirs'}" data-testid={m.dir === 'out' ? 'msg-out' : 'msg-in'}>
@@ -186,6 +203,11 @@
 						{#if m.dir === 'out'}
 							<span>· 🔒 {statusLabel(m)}</span>
 							{#if !m.file && m.status !== 'delivered'}
+								{#if contact?.channel && hasShortcut(contact.channel)}
+									<button class="underline" onclick={() => deliver(m, 'channel')} data-testid="msg-channel">
+										{t('chatOpenIn', { app: CHANNELS[contact.channel.app]?.label ?? '' })}
+									</button>
+								{/if}
 								<button class="underline" onclick={() => deliver(m, 'copy')}>{t('copy')}</button>
 								{#if canShare()}<button class="underline" onclick={() => deliver(m, 'share')}>{t('share')}</button>{/if}
 								<button class="underline" onclick={() => (qrFor = m)}>QR</button>

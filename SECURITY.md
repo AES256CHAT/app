@@ -67,6 +67,37 @@ There is **no sender or recipient identifier** on the wire; the receiver trial-d
 against every contact (cheap: one HKDF and one AES-GCM per contact). Attachments are the same
 ratchet message wrapped as an `.aes256` file (`A256CHAT-F1\n` magic).
 
+### Delivery channel and clipboard pick-up
+
+Convenience only; neither changes what leaves the device (ciphertext envelopes).
+
+- **Channel per contact.** A contact can be given a messenger (Telegram, WhatsApp, Signal,
+  Threema) and optionally a handle there (username, phone number, Threema ID). The handle is
+  stored only inside the encrypted vault (and in encrypted backups) and is re-validated every
+  time it is used, also after a restore.
+  - *Android:* "Send" hands the envelope to that app through an intent restricted to the
+    messenger's package — the documented direct-chat link where one exists, otherwise the
+    app's share screen. No browser is involved. The native side accepts only a fixed list of
+    package names and three exact link patterns. Packages are matched by name, not by signing
+    certificate: if the real messenger is not installed, another app carrying its package
+    name would receive the ciphertext and the handle.
+  - *Browser:* nothing opens on "Send". An explicit button copies the envelope and opens
+    `t.me/<user>`, `wa.me/<number>` or `threema.id/<ID>` in a new tab. **The envelope is never
+    put into a URL**; the handle is, so it appears in the browser history and is seen by that
+    website.
+- **Clipboard pick-up.** When the app comes to the front (or is unlocked) and the clipboard
+  holds a *message* envelope that the app did not copy itself, it is imported as if pasted.
+  A complete message only has an effect if it decrypts under an existing contact's session.
+  **Contact codes and live-link envelopes are never picked up this way** — pairing and opening
+  a network connection stay deliberate steps. On Android the clip's timestamp is checked first
+  (metadata only), the content is read once per new clip, clips marked sensitive by their
+  source are not read at all, and the native side hands text to the web layer only if it
+  contains a message envelope. In browsers this only happens if clipboard access was already
+  granted. Can be switched off in the settings. Known limit: parts of a multi-part message are
+  collected before they can be authenticated, as with manual import, so someone who knows a
+  message's part ID and can put text on the clipboard can make that one message fail to
+  assemble (it has to be sent again).
+
 ### Direct link
 
 WebRTC data channel. Session descriptions are exchanged as ratchet-encrypted `🛡️CONN`

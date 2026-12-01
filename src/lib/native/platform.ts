@@ -12,6 +12,13 @@ interface ShareReceiverPlugin {
 	addListener(event: 'shareReceived', cb: (item: ShareItem) => void): Promise<unknown>;
 }
 const ShareReceiver = registerPlugin<ShareReceiverPlugin>('ShareReceiver');
+
+interface MessengerPlugin {
+	open(o: { text: string; packages: string[]; url?: string }): Promise<{ how: 'link' | 'send' | 'none' }>;
+	clipboardStamp(): Promise<{ stamp: number }>;
+	clipboardText(): Promise<{ text: string | null }>;
+}
+const Messenger = registerPlugin<MessengerPlugin>('Messenger');
 import { b64Decode, b64Encode } from '$lib/crypto/bytes';
 
 export function isNative(): boolean {
@@ -54,6 +61,36 @@ export async function nativeReadClipboard(): Promise<string | null> {
 	try {
 		const r = await Clipboard.read();
 		return r.type?.startsWith('text') ? r.value : null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Hand an envelope to one of the given messenger apps (Android): direct-chat link if there is
+ * one, else the app's own share screen. False when none of them is installed or the plugin is
+ * missing (iOS, older builds) — the caller then uses the system share sheet.
+ */
+export async function nativeOpenMessenger(text: string, packages: string[], url?: string): Promise<boolean> {
+	try {
+		return (await Messenger.open({ text, packages, ...(url ? { url } : {}) })).how !== 'none';
+	} catch {
+		return false;
+	}
+}
+
+/** When the current text clip was set (0: none). Metadata only: no Android clipboard notice. */
+export async function nativeClipboardStamp(): Promise<number> {
+	try {
+		return (await Messenger.clipboardStamp()).stamp;
+	} catch {
+		return 0;
+	}
+}
+
+export async function nativeClipboardText(): Promise<string | null> {
+	try {
+		return (await Messenger.clipboardText()).text;
 	} catch {
 		return null;
 	}
